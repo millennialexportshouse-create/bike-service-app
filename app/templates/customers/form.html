@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if customer else 'New' }} Customer{% endblock %}
+
+{% block content %}
+<h2>{{ 'Edit' if customer else 'New' }} Customer</h2>
+<hr>
+<div class="row">
+    <div class="col-md-6">
+        <form method="post">
+            <div class="mb-3">
+                <label class="form-label">Full Name *</label>
+                <input type="text" name="full_name" class="form-control" required
+                       value="{{ form.full_name if form else (customer.full_name if customer else '') }}">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Mobile *</label>
+                <input type="text" name="mobile" class="form-control" required maxlength="15"
+                       value="{{ form.mobile if form else (customer.mobile if customer else '') }}">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Email</label>
+                <input type="email" name="email" class="form-control"
+                       value="{{ form.email if form else (customer.email if customer else '') }}">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Address</label>
+                <textarea name="address" class="form-control" rows="2">{{ form.address if form else (customer.address if customer else '') }}</textarea>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Bike Number *</label>
+                <input type="text" name="bike_number" class="form-control" required
+                       value="{{ form.bike_number if form else (customer.bike_number if customer else '') }}">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Bike Model</label>
+                <input type="text" name="bike_model" class="form-control"
+                       value="{{ form.bike_model if form else (customer.bike_model if customer else '') }}">
+            </div>
+            <button type="submit" class="btn btn-primary">{{ 'Update' if customer else 'Save' }}</button>
+            {% if customer %}
+            <a href="{{ url_for('customers.detail', id=customer.customer_id) }}" class="btn btn-secondary">Cancel</a>
+            {% else %}
+            <a href="{{ url_for('customers.list_customers') }}" class="btn btn-secondary">Cancel</a>
+            {% endif %}
+        </form>
+    </div>
+</div>
+{% endblock %}

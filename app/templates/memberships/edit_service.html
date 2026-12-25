@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Edit Service Record{% endblock %}
+
+{% block content %}
+<h2>Edit Service / Wash Record</h2>
+<p class="text-muted">
+    Customer: <strong>{{ membership.customer.full_name if membership.customer else '' }}</strong> |
+    Membership #{{ membership.membership_id }} |
+    Remaining: Washes {{ membership.remaining_washes }}, Services {{ membership.remaining_services }}
+</p>
+<hr>
+<div class="row">
+    <div class="col-md-6">
+        <form method="post">
+            <div class="mb-3">
+                <label class="form-label">Service Type *</label>
+                <select name="service_type" class="form-select" required>
+                    <option value="Wash" {% if record.service_type == 'Wash' %}selected{% endif %}>Wash</option>
+                    <option value="Service" {% if record.service_type == 'Service' %}selected{% endif %}>Full Service</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Service Date</label>
+                <input type="datetime-local" name="service_date" class="form-control"
+                       value="{{ record.service_date.strftime('%Y-%m-%dT%H:%M') }}">
+            </div>
+            <div class="mb-3 form-check">
+                <input type="checkbox" name="is_free" class="form-check-input" id="is_free"
+                       {% if record.is_free %}checked{% endif %}>
+                <label class="form-check-label" for="is_free">Is Free (deduct from membership quota)</label>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Amount Charged (₹)</label>
+                <input type="number" name="amount_charged" class="form-control" min="0" step="0.01"
+                       value="{{ record.amount_charged }}">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Description</label>
+                <textarea name="description" class="form-control" rows="3">{{ record.description or '' }}</textarea>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Serviced By</label>
+                <input type="text" name="serviced_by" class="form-control" value="{{ record.serviced_by or '' }}">
+            </div>
+            <div class="alert alert-warning small">
+                Changing free status or type will adjust remaining wash/service quotas automatically.
+            </div>
+            <button type="submit" class="btn btn-primary">Update</button>
+            <a href="{{ url_for('memberships.membership_detail', id=membership.membership_id) }}" class="btn btn-secondary">Cancel</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

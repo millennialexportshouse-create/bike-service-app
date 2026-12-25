@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if part else 'Add' }} Spare Part{% endblock %}
+
+{% block content %}
+<h2>{{ 'Edit' if part else 'Add' }} Spare Part</h2>
+<hr>
+<div class="row">
+    <div class="col-md-6">
+        <form method="post">
+            <div class="mb-3">
+                <label class="form-label">Part Name *</label>
+                <input type="text" name="part_name" class="form-control" required
+                       value="{{ part.part_name if part else '' }}">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Part Code</label>
+                <input type="text" name="part_code" class="form-control"
+                       value="{{ part.part_code if part else '' }}">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Price (₹) *</label>
+                <input type="number" name="price" class="form-control" required min="0" step="0.01"
+                       value="{{ part.price if part else '' }}">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Stock Qty</label>
+                <input type="number" name="stock_qty" class="form-control" min="0"
+                       value="{{ part.stock_qty if part else 0 }}">
+            </div>
+            <div class="mb-3 form-check">
+                <input type="checkbox" name="is_active" class="form-check-input" id="is_active"
+                       {% if not part or part.is_active %}checked{% endif %}>
+                <label class="form-check-label" for="is_active">Active</label>
+            </div>
+            <button type="submit" class="btn btn-primary">{{ 'Update' if part else 'Save' }}</button>
+            <a href="{{ url_for('spareparts.list_parts') }}" class="btn btn-secondary">Cancel</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

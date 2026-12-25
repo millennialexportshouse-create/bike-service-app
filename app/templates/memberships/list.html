@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Memberships{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>All Memberships</h2>
+    <a href="{{ url_for('memberships.create_membership') }}" class="btn btn-success">
+        <i class="bi bi-plus-circle"></i> New Membership
+    </a>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-bordered table-striped table-hover">
+        <thead class="table-dark">
+            <tr>
+                <th>Customer</th>
+                <th>Package</th>
+                <th>Period</th>
+                <th>Washes</th>
+                <th>Services</th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for m in memberships %}
+            <tr>
+                <td>
+                    <a href="{{ url_for('customers.detail', id=m.customer_id) }}">
+                        {{ m.customer.full_name if m.customer else '-' }}
+                    </a>
+                </td>
+                <td>{{ m.package.package_name if m.package else '-' }}</td>
+                <td>{{ m.start_date.strftime('%d-%b-%y') }} → {{ m.end_date.strftime('%d-%b-%y') }}</td>
+                <td>{{ m.remaining_washes }} / {{ m.total_washes }}</td>
+                <td>{{ m.remaining_services }} / {{ m.total_services }}</td>
+                <td>₹{{ "{:,.0f}".format(m.amount_paid) }}</td>
+                <td>
+                    {% if m.is_currently_active %}
+                        <span class="badge bg-success">Active</span>
+                    {% else %}
+                        <span class="badge bg-secondary">Expired</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <a href="{{ url_for('memberships.membership_detail', id=m.membership_id) }}" class="btn btn-sm btn-info">View</a>
+                    {% if m.is_currently_active %}
+                    <a href="{{ url_for('memberships.record_service', id=m.membership_id) }}" class="btn btn-sm btn-success">Record</a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="8" class="text-center text-muted">No memberships yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

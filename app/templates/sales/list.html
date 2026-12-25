@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Spare Part Sales{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Spare Part Sales</h2>
+    <a href="{{ url_for('sales.create_sale') }}" class="btn btn-primary">
+        <i class="bi bi-plus-circle"></i> New Sale
+    </a>
+</div>
+<div class="table-responsive">
+    <table class="table table-bordered table-striped table-hover">
+        <thead class="table-dark">
+            <tr>
+                <th>Date</th>
+                <th>Customer</th>
+                <th>Items</th>
+                <th>Total</th>
+                <th>Payment</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for s in sales %}
+            <tr>
+                <td>{{ s.sale_date.strftime('%d-%b-%Y %H:%M') }}</td>
+                <td>
+                    <a href="{{ url_for('customers.detail', id=s.customer_id) }}">
+                        {{ s.customer.full_name if s.customer else '-' }}
+                    </a>
+                </td>
+                <td>
+                    {% for item in s.items %}
+                        {{ item.part.part_name if item.part else 'Part' }} × {{ item.quantity }}{% if not loop.last %}, {% endif %}
+                    {% endfor %}
+                </td>
+                <td>₹{{ "{:,.0f}".format(s.total_amount) }}</td>
+                <td>{{ s.payment_mode or '-' }}</td>
+                <td><a href="{{ url_for('sales.sale_detail', id=s.sale_id) }}" class="btn btn-sm btn-info">View</a></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="text-center text-muted">No sales yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

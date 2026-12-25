@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card text-bg-primary mb-3">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-people"></i> Customers</h5>
+                <h2 class="mb-0">{{ total_customers }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-bg-success mb-3">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-card-checklist"></i> Active Memberships</h5>
+                <h2 class="mb-0">{{ active_memberships }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-bg-warning mb-3">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-exclamation-triangle"></i> Expiring (30 days)</h5>
+                <h2 class="mb-0">{{ expiring_soon }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-bg-info mb-3">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-wrench"></i> Today's Services</h5>
+                <h2 class="mb-0">{{ today_services }}</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4>Recent Services / Washes</h4>
+    <div>
+        <a href="{{ url_for('customers.create_customer') }}" class="btn btn-primary btn-sm">
+            <i class="bi bi-person-plus"></i> New Customer
+        </a>
+        <a href="{{ url_for('memberships.create_membership') }}" class="btn btn-success btn-sm">
+            <i class="bi bi-plus-circle"></i> New Membership
+        </a>
+    </div>
+</div>
+
+{% if recent %}
+<div class="table-responsive">
+    <table class="table table-striped table-hover table-bordered">
+        <thead class="table-dark">
+            <tr>
+                <th>Date</th>
+                <th>Customer</th>
+                <th>Type</th>
+                <th>Free?</th>
+                <th>Amount</th>
+                <th>Serviced By</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in recent %}
+            <tr>
+                <td>{{ item.service_date.strftime('%d-%b-%Y %H:%M') }}</td>
+                <td>
+                    <a href="{{ url_for('customers.detail', id=item.customer_id) }}">
+                        {{ item.customer.full_name if item.customer else '-' }}
+                    </a>
+                </td>
+                <td>
+                    {% if item.service_type == 'Wash' %}
+                        <span class="badge bg-info">Wash</span>
+                    {% else %}
+                        <span class="badge bg-primary">Service</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if item.is_free %}
+                        <span class="badge bg-success">Free</span>
+                    {% else %}
+                        <span class="badge bg-secondary">Paid</span>
+                    {% endif %}
+                </td>
+                <td>₹{{ "{:,.0f}".format(item.amount_charged) }}</td>
+                <td>{{ item.serviced_by or '-' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="alert alert-secondary">No service records yet. Start by adding a customer and membership.</div>
+{% endif %}
+{% endblock %}

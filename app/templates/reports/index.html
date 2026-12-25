@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+
+{% block content %}
+<h2>Reports</h2>
+<hr>
+<div class="row">
+    <div class="col-md-4 mb-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-card-checklist"></i> Membership Status</h5>
+                <p class="card-text">Search any customer and view active/expired membership status, remaining washes & services.</p>
+                <a href="{{ url_for('reports.membership_status_report') }}" class="btn btn-primary">Open Report</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-exclamation-triangle"></i> Expiring Soon</h5>
+                <p class="card-text">List memberships expiring within the next 7 / 15 / 30 days.</p>
+                <a href="{{ url_for('reports.expiring_report') }}" class="btn btn-warning">Open Report</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Membership Invoice{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 no-print">
+    <h2>Membership Invoice</h2>
+    <div>
+        <button onclick="window.print()" class="btn btn-primary"><i class="bi bi-printer"></i> Print</button>
+        <a href="{{ url_for('memberships.membership_detail', id=membership.membership_id) }}" class="btn btn-secondary">Back</a>
+    </div>
+</div>
+
+<div class="card" id="invoice">
+    <div class="card-body">
+        <div class="row mb-4">
+            <div class="col-6">
+                <h4 class="text-primary"><i class="bi bi-bicycle"></i> BikeService Pro</h4>
+                <p class="mb-0 text-muted">Membership Invoice</p>
+            </div>
+            <div class="col-6 text-end">
+                <p class="mb-0"><strong>Invoice #</strong> MEM-{{ membership.membership_id }}</p>
+                <p class="mb-0"><strong>Date:</strong> {{ membership.purchase_date.strftime('%d-%b-%Y') }}</p>
+            </div>
+        </div>
+        <hr>
+        <div class="row mb-4">
+            <div class="col-md-7">
+                <h6>Customer</h6>
+                <p class="mb-0"><strong>{{ membership.customer.full_name }}</strong></p>
+                <p class="mb-0">Mobile: {{ membership.customer.mobile }}</p>
+                <p class="mb-0">Bike: {{ membership.customer.bike_number }}
+                    {% if membership.customer.bike_model %} ({{ membership.customer.bike_model }}){% endif %}
+                </p>
+                {% if membership.customer.address %}
+                <p class="mb-0 text-muted">{{ membership.customer.address }}</p>
+                {% endif %}
+            </div>
+            <div class="col-md-5 text-center">
+                {# Client-side QR (always works, no Python package required) #}
+                <div id="qrcode" class="d-inline-block"></div>
+                {# Server-side image as extra fallback if JS blocked #}
+                {% if qr_b64 %}
+                <img id="qr-server" src="data:image/png;base64,{{ qr_b64 }}" alt="QR Code"
+                     style="width:160px;height:160px;display:none;" class="mt-1">
+                {% else %}
+                <img id="qr-server" src="{{ url_for('memberships.membership_qr_png', id=membership.membership_id) }}"
+                     alt="QR Code" style="width:160px;height:160px;display:none;" class="mt-1"
+                     onerror="this.style.display='none'">
+                {% endif %}
+                <p class="small text-muted mt-2 mb-0">Scan to check membership status</p>
+                <p class="small text-muted mb-0">Membership ID: <strong>{{ membership.membership_id }}</strong></p>
+            </div>
+        </div>
+
+        <table class="table table-bordered">
+            <thead class="table-light">
+                <tr>
+                    <th>Package</th>
+                    <th>Duration</th>
+                    <th>Free Washes</th>
+                    <th>Free Services</th>
+                    <th>Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>{{ membership.package.package_name if membership.package else '-' }}</td>
+                    <td>{{ membership.start_date.strftime('%d-%b-%Y') }} → {{ membership.end_date.strftime('%d-%b-%Y') }}</td>
+                    <td>{{ membership.total_washes }}</td>
+                    <td>{{ membership.total_services }}</td>
+                    <td>₹{{ "{:,.0f}".format(membership.amount_paid) }}</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="row">
+            <div class="col-md-6">
+                <p><strong>Payment Mode:</strong> {{ membership.payment_mode or '-' }}</p>
+                {% if membership.remarks %}<p><strong>Remarks:</strong> {{ membership.remarks }}</p>{% endif %}
+            </div>
+            <div class="col-md-6 text-end">
+                <h5>Total Paid: ₹{{ "{:,.0f}".format(membership.amount_paid) }}</h5>
+            </div>
+        </div>
+
+        <hr>
+        <p class="small text-muted mb-0">
+            Scan the QR code anytime to view remaining washes/services and history.
+            Status page does not require login.
+        </p>
+        <p class="small text-muted no-print mb-0 mt-1">
+            Status link: <a href="{{ status_url }}" target="_blank">{{ status_url }}</a>
+        </p>
+    </div>
+</div>
+
+<style>
+@media print {
+    .no-print, .navbar, footer, .alert { display: none !important; }
+    .card { border: none !important; box-shadow: none !important; }
+}
+#qrcode img, #qrcode canvas {
+    width: 160px !important;
+    height: 160px !important;
+}
+</style>
+{% endblock %}
+
+{% block scripts %}
+{# qrcodejs - generates QR in the browser; works even if Python qrcode is not installed #}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+(function () {
+    var statusUrl = {{ status_url|tojson }};
+    var el = document.getElementById("qrcode");
+    if (!el || !statusUrl) return;
+
+    function showServerQr() {
+        var img = document.getElementById("qr-server");
+        if (img) img.style.display = "inline-block";
+    }
+
+    try {
+        if (typeof QRCode === "undefined") {
+            showServerQr();
+            return;
+        }
+        new QRCode(el, {
+            text: statusUrl,
+            width: 160,
+            height: 160,
+            colorDark: "#000000",
+            colorLight: "#ffffff",
+            correctLevel: QRCode.CorrectLevel.M
+        });
+    } catch (e) {
+        console.error("Client QR failed", e);
+        showServerQr();
+    }
+})();
+</script>
+{% endblock %}

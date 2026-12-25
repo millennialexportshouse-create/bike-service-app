@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Membership Status - BikeService Pro</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container py-4">
+    <div class="text-center mb-4">
+        <h3 class="text-primary"><i class="bi bi-bicycle"></i> BikeService Pro</h3>
+        <p class="text-muted">Membership Status (Public)</p>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header {% if membership.is_currently_active %}bg-success text-white{% else %}bg-secondary text-white{% endif %}">
+            <div class="d-flex justify-content-between align-items-center">
+                <span>
+                    {% if membership.is_currently_active %}
+                        <i class="bi bi-check-circle"></i> Active Membership
+                    {% else %}
+                        <i class="bi bi-x-circle"></i> Expired / Inactive
+                    {% endif %}
+                </span>
+                <span>ID: {{ membership.membership_id }}</span>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <p class="mb-1"><strong>Customer:</strong> {{ membership.customer.full_name }}</p>
+                    <p class="mb-1"><strong>Mobile:</strong> {{ membership.customer.mobile }}</p>
+                    <p class="mb-1"><strong>Bike:</strong> {{ membership.customer.bike_number }}
+                        {% if membership.customer.bike_model %} ({{ membership.customer.bike_model }}){% endif %}
+                    </p>
+                    <p class="mb-1"><strong>Package:</strong> {{ membership.package.package_name if membership.package else '-' }}</p>
+                    <p class="mb-0">
+                        <strong>Valid:</strong>
+                        {{ membership.start_date.strftime('%d-%b-%Y') }} → {{ membership.end_date.strftime('%d-%b-%Y') }}
+                    </p>
+                </div>
+                <div class="col-md-6">
+                    <div class="row text-center">
+                        <div class="col-6">
+                            <div class="border rounded p-3 mb-2">
+                                <div class="display-6 text-info">{{ membership.remaining_washes }}</div>
+                                <div class="small text-muted">Washes left / {{ membership.total_washes }}</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="border rounded p-3 mb-2">
+                                <div class="display-6 text-primary">{{ membership.remaining_services }}</div>
+                                <div class="small text-muted">Services left / {{ membership.total_services }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <h5><i class="bi bi-wrench"></i> Service / Wash History</h5>
+    {% if services %}
+    <div class="table-responsive mb-4">
+        <table class="table table-sm table-bordered table-striped bg-white">
+            <thead class="table-secondary">
+                <tr>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Free?</th>
+                    <th>Amount</th>
+                    <th>Notes</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in services %}
+                <tr>
+                    <td>{{ s.service_date.strftime('%d-%b-%Y %H:%M') }}</td>
+                    <td>{{ s.service_type }}</td>
+                    <td>{{ 'Yes' if s.is_free else 'No' }}</td>
+                    <td>₹{{ "{:,.0f}".format(s.amount_charged) }}</td>
+                    <td>{{ s.description or '-' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="text-muted">No services recorded yet.</p>
+    {% endif %}
+
+    <h5><i class="bi bi-box-seam"></i> Spare Parts Purchased</h5>
+    {% if sales %}
+    <div class="table-responsive">
+        <table class="table table-sm table-bordered table-striped bg-white">
+            <thead class="table-secondary">
+                <tr>
+                    <th>Date</th>
+                    <th>Items</th>
+                    <th>Total</th>
+                    <th>Payment</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for sale in sales %}
+                <tr>
+                    <td>{{ sale.sale_date.strftime('%d-%b-%Y') }}</td>
+                    <td>
+                        {% for item in sale.items %}
+                            {{ item.part.part_name if item.part else 'Part' }} × {{ item.quantity }}{% if not loop.last %}, {% endif %}
+                        {% endfor %}
+                    </td>
+                    <td>₹{{ "{:,.0f}".format(sale.total_amount) }}</td>
+                    <td>{{ sale.payment_mode or '-' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="text-muted">No spare parts purchased under this membership.</p>
+    {% endif %}
+
+    <p class="text-center text-muted small mt-4">This is a public status page. No login required.</p>
+</div>
+</body>
+</html>

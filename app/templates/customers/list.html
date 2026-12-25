@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Customers{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Customers</h2>
+    <a href="{{ url_for('customers.create_customer') }}" class="btn btn-primary">
+        <i class="bi bi-person-plus"></i> New Customer
+    </a>
+</div>
+
+<form method="get" class="mb-3">
+    <div class="input-group" style="max-width:420px;">
+        <input type="text" name="search" value="{{ search or '' }}" class="form-control"
+               placeholder="Search by Name / Mobile / Bike No">
+        <button type="submit" class="btn btn-outline-secondary"><i class="bi bi-search"></i> Search</button>
+        {% if search %}
+        <a href="{{ url_for('customers.list_customers') }}" class="btn btn-outline-danger">Clear</a>
+        {% endif %}
+    </div>
+</form>
+
+<div class="table-responsive">
+    <table class="table table-bordered table-striped table-hover">
+        <thead class="table-dark">
+            <tr>
+                <th>Name</th>
+                <th>Mobile</th>
+                <th>Bike Number</th>
+                <th>Model</th>
+                <th>Created</th>
+                <th style="width:180px;">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for c in customers %}
+            <tr>
+                <td>{{ c.full_name }}</td>
+                <td>{{ c.mobile }}</td>
+                <td>{{ c.bike_number }}</td>
+                <td>{{ c.bike_model or '-' }}</td>
+                <td>{{ c.created_date.strftime('%d-%b-%Y') }}</td>
+                <td>
+                    <a href="{{ url_for('customers.detail', id=c.customer_id) }}" class="btn btn-sm btn-info" title="Details">
+                        <i class="bi bi-eye"></i>
+                    </a>
+                    <a href="{{ url_for('customers.edit_customer', id=c.customer_id) }}" class="btn btn-sm btn-warning" title="Edit">
+                        <i class="bi bi-pencil"></i>
+                    </a>
+                    <a href="{{ url_for('memberships.create_membership', customer_id=c.customer_id) }}"
+                       class="btn btn-sm btn-success" title="New Membership">
+                        <i class="bi bi-card-checklist"></i>
+                    </a>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="text-center text-muted">No customers found.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

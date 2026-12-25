@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Membership #{{ membership.membership_id }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Membership #{{ membership.membership_id }}</h2>
+    <div>
+        {% if membership.is_currently_active %}
+        <a href="{{ url_for('memberships.record_service', id=membership.membership_id) }}" class="btn btn-success btn-sm">
+            Record Wash / Service
+        </a>
+        {% endif %}
+        <a href="{{ url_for('memberships.invoice', id=membership.membership_id) }}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-receipt"></i> Invoice + QR
+        </a>
+        <a href="{{ url_for('customers.detail', id=membership.customer_id) }}" class="btn btn-secondary btn-sm">Back</a>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">Membership Info</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-5">Customer</dt>
+                    <dd class="col-sm-7">
+                        <a href="{{ url_for('customers.detail', id=membership.customer_id) }}">
+                            {{ membership.customer.full_name if membership.customer else '-' }}
+                        </a>
+                    </dd>
+                    <dt class="col-sm-5">Package</dt>
+                    <dd class="col-sm-7">{{ membership.package.package_name if membership.package else '-' }}</dd>
+                    <dt class="col-sm-5">Purchase Date</dt>
+                    <dd class="col-sm-7">{{ membership.purchase_date.strftime('%d-%b-%Y') }}</dd>
+                    <dt class="col-sm-5">Validity</dt>
+                    <dd class="col-sm-7">
+                        {{ membership.start_date.strftime('%d-%b-%Y') }} → {{ membership.end_date.strftime('%d-%b-%Y') }}
+                    </dd>
+                    <dt class="col-sm-5">Amount Paid</dt>
+                    <dd class="col-sm-7">₹{{ "{:,.0f}".format(membership.amount_paid) }} ({{ membership.payment_mode or '-' }})</dd>
+                    <dt class="col-sm-5">Status</dt>
+                    <dd class="col-sm-7">
+                        {% if membership.is_currently_active %}
+                            <span class="badge bg-success">Active</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Expired / Inactive</span>
+                        {% endif %}
+                    </dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">Quota</div>
+            <div class="card-body">
+                {% set wash_pct = ((membership.total_washes - membership.remaining_washes) * 100 / membership.total_washes)|int if membership.total_washes else 0 %}
+                {% set srv_pct = ((membership.total_services - membership.remaining_services) * 100 / membership.total_services)|int if membership.total_services else 0 %}
+                <p>Washes: <strong>{{ membership.remaining_washes }}</strong> remaining of {{ membership.total_washes }}</p>
+                <div class="progress mb-3" style="height:22px;">
+                    <div class="progress-bar bg-info" style="width:{{ wash_pct }}%">{{ wash_pct }}% used</div>
+                </div>
+                <p>Services: <strong>{{ membership.remaining_services }}</strong> remaining of {{ membership.total_services }}</p>
+                <div class="progress" style="height:22px;">
+                    <div class="progress-bar bg-primary" style="width:{{ srv_pct }}%">{{ srv_pct }}% used</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<h5>Service History <small class="text-muted">(editable)</small></h5>
+{% if services %}
+<table class="table table-sm table-bordered table-striped">
+    <thead class="table-secondary">
+        <tr>
+            <th>Date</th>
+            <th>Type</th>
+            <th>Free?</th>
+            <th>Amount</th>
+            <th>Description</th>
+            <th>By</th>
+            <th style="width:120px;">Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for s in services %}
+        <tr>
+            <td>{{ s.service_date.strftime('%d-%b-%Y %H:%M') }}</td>
+            <td>{{ s.service_type }}</td>
+            <td>{{ 'Yes' if s.is_free else 'No' }}</td>
+            <td>₹{{ "{:,.0f}".format(s.amount_charged) }}</td>
+            <td>{{ s.description or '-' }}</td>
+            <td>{{ s.serviced_by or '-' }}</td>
+            <td>
+                <a href="{{ url_for('memberships.edit_service', service_id=s.service_id) }}"
+                   class="btn btn-sm btn-warning" title="Edit"><i class="bi bi-pencil"></i></a>
+                <form method="post" action="{{ url_for('memberships.delete_service', service_id=s.service_id) }}"
+                      class="d-inline" onsubmit="return confirm('Delete this record and restore quota if free?');">
+                    <button type="submit" class="btn btn-sm btn-danger" title="Delete"><i class="bi bi-trash"></i></button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="text-muted">No services recorded yet.</p>
+{% endif %}
+
+{% if sales %}
+<h5 class="mt-4">Spare Parts Sales</h5>
+<table class="table table-sm table-bordered">
+    <thead class="table-secondary">
+        <tr><th>Date</th><th>Items</th><th>Total</th><th></th></tr>
+    </thead>
+    <tbody>
+        {% for sale in sales %}
+        <tr>
+            <td>{{ sale.sale_date.strftime('%d-%b-%Y') }}</td>
+            <td>
+                {% for item in sale.items %}
+                    {{ item.part.part_name if item.part else 'Part' }} × {{ item.quantity }}{% if not loop.last %}, {% endif %}
+                {% endfor %}
+            </td>
+            <td>₹{{ "{:,.0f}".format(sale.total_amount) }}</td>
+            <td><a href="{{ url_for('sales.sale_detail', id=sale.sale_id) }}" class="btn btn-sm btn-outline-primary">View</a></td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endif %}
+{% endblock %}
