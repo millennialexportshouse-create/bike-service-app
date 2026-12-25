@@ -45,6 +45,7 @@
                 </td>
                 <td>
                     <a href="{{ url_for('memberships.membership_detail', id=m.membership_id) }}" class="btn btn-sm btn-info">View</a>
+                    <a href="{{ url_for('memberships.edit_membership', id=m.membership_id) }}" class="btn btn-sm btn-warning">Edit</a>
                     {% if m.is_currently_active %}
                     <a href="{{ url_for('memberships.record_service', id=m.membership_id) }}" class="btn btn-sm btn-success">Record</a>
                     {% endif %}

@@ -10,6 +10,9 @@
             Record Wash / Service
         </a>
         {% endif %}
+        <a href="{{ url_for('memberships.edit_membership', id=membership.membership_id) }}" class="btn btn-warning btn-sm">
+            <i class="bi bi-pencil"></i> Edit
+        </a>
         <a href="{{ url_for('memberships.invoice', id=membership.membership_id) }}" class="btn btn-outline-primary btn-sm">
             <i class="bi bi-receipt"></i> Invoice + QR
         </a>
