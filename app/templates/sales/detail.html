@@ -4,7 +4,14 @@
 {% block content %}
 <div class="d-flex justify-content-between mb-3">
     <h2>Sale #{{ sale.sale_id }}</h2>
-    <a href="{{ url_for('sales.list_sales') }}" class="btn btn-secondary btn-sm">Back</a>
+    <div>
+        <a href="{{ url_for('sales.edit_sale', id=sale.sale_id) }}" class="btn btn-warning btn-sm">Edit</a>
+        <form method="post" action="{{ url_for('sales.delete_sale', id=sale.sale_id) }}" class="d-inline"
+              onsubmit="return confirm('Delete this sale and restore stock?');">
+            <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+        </form>
+        <a href="{{ url_for('sales.list_sales') }}" class="btn btn-secondary btn-sm">Back</a>
+    </div>
 </div>
 <div class="card mb-3">
     <div class="card-body">

@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Edit Sale #{{ sale.sale_id }}{% endblock %}
+
+{% block content %}
+<h2>Edit Sale #{{ sale.sale_id }}</h2>
+<hr>
+<form method="post" id="saleForm">
+    <div class="row">
+        <div class="col-md-6">
+            <div class="mb-3">
+                <label class="form-label">Customer *</label>
+                <select name="customer_id" class="form-select" required>
+                    {% for c in customers %}
+                    <option value="{{ c.customer_id }}" {% if c.customer_id == sale.customer_id %}selected{% endif %}>
+                        {{ c.full_name }} ({{ c.mobile }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Membership ID (optional)</label>
+                <input type="number" name="membership_id" class="form-control"
+                       value="{{ sale.membership_id or '' }}" placeholder="Membership ID if any">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Payment Mode</label>
+                <select name="payment_mode" class="form-select">
+                    {% for mode in ['Cash', 'UPI', 'Card', 'Bank Transfer'] %}
+                    <option value="{{ mode }}" {% if sale.payment_mode == mode %}selected{% endif %}>{{ mode }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Remarks</label>
+                <textarea name="remarks" class="form-control" rows="2">{{ sale.remarks or '' }}</textarea>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <h5>Parts</h5>
+            <p class="small text-muted">Stock is restored from old lines, then re-applied for new lines.</p>
+            <div id="items">
+                {% if sale.items %}
+                    {% for item in sale.items %}
+                    <div class="row g-2 mb-2 item-row">
+                        <div class="col-7">
+                            <select name="part_id[]" class="form-select" required>
+                                <option value="">-- Part --</option>
+                                {% for p in parts %}
+                                <option value="{{ p.part_id }}" {% if item.part_id == p.part_id %}selected{% endif %}>
+                                    {{ p.part_name }} (₹{{ "{:,.0f}".format(p.price) }}, stock {{ p.stock_qty }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-3">
+                            <input type="number" name="quantity[]" class="form-control" value="{{ item.quantity }}" min="1" required>
+                        </div>
+                        <div class="col-2">
+                            <button type="button" class="btn btn-outline-danger btn-sm remove-row">&times;</button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="row g-2 mb-2 item-row">
+                        <div class="col-7">
+                            <select name="part_id[]" class="form-select" required>
+                                <option value="">-- Part --</option>
+                                {% for p in parts %}
+                                <option value="{{ p.part_id }}">
+                                    {{ p.part_name }} (₹{{ "{:,.0f}".format(p.price) }}, stock {{ p.stock_qty }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-3">
+                            <input type="number" name="quantity[]" class="form-control" value="1" min="1" required>
+                        </div>
+                        <div class="col-2">
+                            <button type="button" class="btn btn-outline-danger btn-sm remove-row">&times;</button>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-primary" id="addRow">+ Add Part</button>
+        </div>
+    </div>
+    <hr>
+    <button type="submit" class="btn btn-primary">Save Changes</button>
+    <a href="{{ url_for('sales.sale_detail', id=sale.sale_id) }}" class="btn btn-secondary">Cancel</a>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('addRow').addEventListener('click', function () {
+    const items = document.getElementById('items');
+    const first = items.querySelector('.item-row');
+    const clone = first.cloneNode(true);
+    clone.querySelectorAll('select, input').forEach(el => {
+        if (el.tagName === 'SELECT') el.selectedIndex = 0;
+        if (el.type === 'number') el.value = 1;
+    });
+    items.appendChild(clone);
+});
+document.getElementById('items').addEventListener('click', function (e) {
+    if (e.target.classList.contains('remove-row')) {
+        const rows = document.querySelectorAll('.item-row');
+        if (rows.length > 1) e.target.closest('.item-row').remove();
+    }
+});
+</script>
+{% endblock %}
