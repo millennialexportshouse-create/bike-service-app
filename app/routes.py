@@ -310,6 +310,46 @@ def membership_detail(id):
     return render_template("memberships/detail.html", membership=membership, services=services, sales=sales)
 
 
+
+@memberships_bp.route("/<int:id>/edit", methods=["GET", "POST"])
+@login_required
+def edit_membership(id):
+    membership = Membership.query.get_or_404(id)
+    packages = MembershipPackage.query.order_by(MembershipPackage.price).all()
+    customers = Customer.query.order_by(Customer.full_name).all()
+
+    if request.method == "POST":
+        membership.customer_id = request.form.get("customer_id", type=int) or membership.customer_id
+        package_id = request.form.get("package_id", type=int)
+        if package_id:
+            membership.package_id = package_id
+        try:
+            membership.start_date = datetime.strptime(request.form["start_date"], "%Y-%m-%d").date()
+            membership.end_date = datetime.strptime(request.form["end_date"], "%Y-%m-%d").date()
+        except (KeyError, ValueError):
+            flash("Invalid dates.", "danger")
+            return render_template(
+                "memberships/edit.html",
+                membership=membership, packages=packages, customers=customers,
+            )
+        membership.total_washes = int(request.form.get("total_washes") or membership.total_washes)
+        membership.remaining_washes = int(request.form.get("remaining_washes") or 0)
+        membership.total_services = int(request.form.get("total_services") or membership.total_services)
+        membership.remaining_services = int(request.form.get("remaining_services") or 0)
+        membership.amount_paid = float(request.form.get("amount_paid") or membership.amount_paid)
+        membership.payment_mode = request.form.get("payment_mode") or membership.payment_mode
+        membership.remarks = request.form.get("remarks") or None
+        membership.is_active = request.form.get("is_active") == "on"
+        db.session.commit()
+        flash("Membership updated.", "success")
+        return redirect(url_for("memberships.membership_detail", id=id))
+
+    return render_template(
+        "memberships/edit.html",
+        membership=membership, packages=packages, customers=customers,
+    )
+
+
 @memberships_bp.route("/<int:id>/invoice")
 @login_required
 def invoice(id):
@@ -651,6 +691,84 @@ def sale_detail(id):
 
 
 # -------------------- Reports (Admin) --------------------
+
+@sales_bp.route("/<int:id>/edit", methods=["GET", "POST"])
+@login_required
+def edit_sale(id):
+    sale = SparePartSale.query.get_or_404(id)
+    customers = Customer.query.order_by(Customer.full_name).all()
+    parts = SparePart.query.filter_by(is_active=True).order_by(SparePart.part_name).all()
+
+    if request.method == "POST":
+        # Restore stock from old items
+        for item in list(sale.items):
+            if item.part:
+                item.part.stock_qty += item.quantity
+            db.session.delete(item)
+        db.session.flush()
+
+        sale.customer_id = request.form.get("customer_id", type=int) or sale.customer_id
+        mid = request.form.get("membership_id", type=int)
+        sale.membership_id = mid if mid else None
+        sale.payment_mode = request.form.get("payment_mode") or sale.payment_mode
+        sale.remarks = request.form.get("remarks") or None
+
+        part_ids = request.form.getlist("part_id[]")
+        quantities = request.form.getlist("quantity[]")
+        if not part_ids:
+            db.session.rollback()
+            flash("Add at least one part.", "danger")
+            return render_template(
+                "sales/edit.html", sale=sale, customers=customers, parts=parts
+            )
+
+        total = 0
+        for pid, qty_str in zip(part_ids, quantities):
+            part = SparePart.query.get(int(pid))
+            qty = int(qty_str or 1)
+            if not part or qty <= 0:
+                continue
+            if part.stock_qty < qty:
+                db.session.rollback()
+                flash(f"Insufficient stock for {part.part_name}. Available: {part.stock_qty}", "danger")
+                # reload sale
+                sale = SparePartSale.query.get_or_404(id)
+                return render_template(
+                    "sales/edit.html", sale=sale, customers=customers, parts=parts
+                )
+            amount = float(part.price) * qty
+            item = SparePartSaleItem(
+                sale_id=sale.sale_id,
+                part_id=part.part_id,
+                quantity=qty,
+                unit_price=part.price,
+                amount=amount,
+            )
+            part.stock_qty -= qty
+            db.session.add(item)
+            total += amount
+
+        sale.total_amount = total
+        db.session.commit()
+        flash("Sale updated.", "success")
+        return redirect(url_for("sales.sale_detail", id=sale.sale_id))
+
+    return render_template("sales/edit.html", sale=sale, customers=customers, parts=parts)
+
+
+@sales_bp.route("/<int:id>/delete", methods=["POST"])
+@login_required
+def delete_sale(id):
+    sale = SparePartSale.query.get_or_404(id)
+    for item in sale.items:
+        if item.part:
+            item.part.stock_qty += item.quantity
+    db.session.delete(sale)
+    db.session.commit()
+    flash("Sale deleted and stock restored.", "success")
+    return redirect(url_for("sales.list_sales"))
+
+
 @reports_bp.route("/")
 @login_required
 def reports_home():
