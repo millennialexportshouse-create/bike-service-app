@@ -64,6 +64,6 @@ def seed_data():
 
     if User.query.count() == 0:
         admin = User(username="admin", full_name="Administrator", role="Admin")
-        admin.set_password("admin123")
+        admin.set_password("BuRK#2026&Scooty")
         db.session.add(admin)
         db.session.commit()
