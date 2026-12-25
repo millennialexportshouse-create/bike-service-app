@@ -67,3 +67,9 @@ def seed_data():
         admin.set_password("BuRK#2026&Scooty")
         db.session.add(admin)
         db.session.commit()
+
+# TEMP: reset admin password once — remove after login works
+    admin = User.query.filter_by(username="admin").first()
+    if admin:
+        admin.set_password("MyNewPass123")
+        db.session.commit()
