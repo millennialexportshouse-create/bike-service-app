@@ -59,6 +59,33 @@ def add_months(start: date, months: int) -> date:
     return date(year, month, day)
 
 
+
+def get_active_membership(customer_id):
+    """Return current active membership for customer, or None."""
+    if not customer_id:
+        return None
+    return (
+        Membership.query
+        .filter(
+            Membership.customer_id == customer_id,
+            Membership.is_active == True,
+            Membership.end_date >= date.today(),
+        )
+        .order_by(Membership.end_date.desc())
+        .first()
+    )
+
+
+def membership_spare_discount_percent(membership):
+    if not membership or not membership.package:
+        return 0.0
+    try:
+        return float(membership.package.spare_parts_discount_percent or 0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+
 def generate_qr_base64(data: str) -> str:
     """Return base64 PNG of QR code for embedding in HTML."""
     try:
@@ -545,6 +572,7 @@ def create_package():
             free_washes=int(request.form.get("free_washes") or 0),
             free_services=int(request.form.get("free_services") or 0),
             price=float(request.form["price"]),
+            spare_parts_discount_percent=float(request.form.get("spare_parts_discount_percent") or 0),
             description=request.form.get("description") or None,
             is_active=request.form.get("is_active") == "on",
         )
@@ -565,6 +593,7 @@ def edit_package(id):
         package.free_washes = int(request.form.get("free_washes") or 0)
         package.free_services = int(request.form.get("free_services") or 0)
         package.price = float(request.form["price"])
+        package.spare_parts_discount_percent = float(request.form.get("spare_parts_discount_percent") or 0)
         package.description = request.form.get("description") or None
         package.is_active = request.form.get("is_active") == "on"
         db.session.commit()
@@ -643,17 +672,27 @@ def create_sale():
             flash("Add at least one part.", "danger")
             return render_template("sales/form.html", customers=customers, parts=parts, preselect=preselect)
 
+        # Auto-link active membership and discount if not provided
+        active_mem = get_active_membership(customer_id)
+        if not membership_id and active_mem:
+            membership_id = active_mem.membership_id
+        mem_obj = Membership.query.get(membership_id) if membership_id else active_mem
+        disc_pct = membership_spare_discount_percent(mem_obj)
+
         sale = SparePartSale(
             customer_id=customer_id,
             membership_id=membership_id if membership_id else None,
             payment_mode=payment_mode,
             remarks=remarks,
+            subtotal=0,
+            discount_percent=disc_pct,
+            discount_amount=0,
             total_amount=0,
         )
         db.session.add(sale)
         db.session.flush()
 
-        total = 0
+        subtotal = 0
         for pid, qty_str in zip(part_ids, quantities):
             part = SparePart.query.get(int(pid))
             qty = int(qty_str or 1)
@@ -673,11 +712,19 @@ def create_sale():
             )
             part.stock_qty -= qty
             db.session.add(item)
-            total += amount
+            subtotal += amount
 
-        sale.total_amount = total
+        disc_amt = round(subtotal * disc_pct / 100.0, 2)
+        sale.subtotal = subtotal
+        sale.discount_percent = disc_pct
+        sale.discount_amount = disc_amt
+        sale.total_amount = round(subtotal - disc_amt, 2)
         db.session.commit()
-        flash(f"Sale recorded. Total ₹{total:,.0f}", "success")
+        msg = f"Sale recorded. Subtotal ₹{subtotal:,.0f}"
+        if disc_pct > 0:
+            msg += f" − {disc_pct:g}% member discount ₹{disc_amt:,.0f}"
+        msg += f" = Total ₹{float(sale.total_amount):,.0f}"
+        flash(msg, "success")
         return redirect(url_for("sales.sale_detail", id=sale.sale_id))
 
     return render_template("sales/form.html", customers=customers, parts=parts, preselect=preselect)
@@ -688,6 +735,13 @@ def create_sale():
 def sale_detail(id):
     sale = SparePartSale.query.get_or_404(id)
     return render_template("sales/detail.html", sale=sale)
+
+
+@sales_bp.route("/<int:id>/print")
+@login_required
+def sale_invoice(id):
+    sale = SparePartSale.query.get_or_404(id)
+    return render_template("sales/invoice.html", sale=sale)
 
 
 # -------------------- Reports (Admin) --------------------
@@ -722,7 +776,7 @@ def edit_sale(id):
                 "sales/edit.html", sale=sale, customers=customers, parts=parts
             )
 
-        total = 0
+        subtotal = 0
         for pid, qty_str in zip(part_ids, quantities):
             part = SparePart.query.get(int(pid))
             qty = int(qty_str or 1)
@@ -731,7 +785,6 @@ def edit_sale(id):
             if part.stock_qty < qty:
                 db.session.rollback()
                 flash(f"Insufficient stock for {part.part_name}. Available: {part.stock_qty}", "danger")
-                # reload sale
                 sale = SparePartSale.query.get_or_404(id)
                 return render_template(
                     "sales/edit.html", sale=sale, customers=customers, parts=parts
@@ -746,9 +799,21 @@ def edit_sale(id):
             )
             part.stock_qty -= qty
             db.session.add(item)
-            total += amount
+            subtotal += amount
 
-        sale.total_amount = total
+        mem_obj = None
+        if sale.membership_id:
+            mem_obj = Membership.query.get(sale.membership_id)
+        if not mem_obj:
+            mem_obj = get_active_membership(sale.customer_id)
+            if mem_obj:
+                sale.membership_id = mem_obj.membership_id
+        disc_pct = membership_spare_discount_percent(mem_obj)
+        disc_amt = round(subtotal * disc_pct / 100.0, 2)
+        sale.subtotal = subtotal
+        sale.discount_percent = disc_pct
+        sale.discount_amount = disc_amt
+        sale.total_amount = round(subtotal - disc_amt, 2)
         db.session.commit()
         flash("Sale updated.", "success")
         return redirect(url_for("sales.sale_detail", id=sale.sale_id))

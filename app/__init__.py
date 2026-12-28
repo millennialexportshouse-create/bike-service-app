@@ -30,9 +30,40 @@ def create_app():
 
     with app.app_context():
         db.create_all()
+        ensure_schema()
         seed_data()
 
     return app
+
+
+
+def ensure_schema():
+    """Add new columns on existing DBs (SQLite / Postgres)."""
+    from sqlalchemy import text, inspect
+    insp = inspect(db.engine)
+    tables = insp.get_table_names()
+    with db.engine.begin() as conn:
+        if "membership_packages" in tables:
+            cols = {c["name"] for c in insp.get_columns("membership_packages")}
+            if "spare_parts_discount_percent" not in cols:
+                conn.execute(text(
+                    "ALTER TABLE membership_packages "
+                    "ADD COLUMN spare_parts_discount_percent NUMERIC(5,2) DEFAULT 0"
+                ))
+        if "spare_part_sales" in tables:
+            cols = {c["name"] for c in insp.get_columns("spare_part_sales")}
+            if "subtotal" not in cols:
+                conn.execute(text(
+                    "ALTER TABLE spare_part_sales ADD COLUMN subtotal NUMERIC(10,2) DEFAULT 0"
+                ))
+            if "discount_percent" not in cols:
+                conn.execute(text(
+                    "ALTER TABLE spare_part_sales ADD COLUMN discount_percent NUMERIC(5,2) DEFAULT 0"
+                ))
+            if "discount_amount" not in cols:
+                conn.execute(text(
+                    "ALTER TABLE spare_part_sales ADD COLUMN discount_amount NUMERIC(10,2) DEFAULT 0"
+                ))
 
 
 def seed_data():
@@ -43,19 +74,22 @@ def seed_data():
             MembershipPackage(
                 package_name="Silver", duration_months=6,
                 free_washes=6, free_services=1, price=2499,
-                description="6 months membership with 6 free washes and 1 free service",
+                spare_parts_discount_percent=5,
+                description="6 months membership with 6 free washes, 1 free service, 5% spare parts discount",
                 is_active=True,
             ),
             MembershipPackage(
                 package_name="Gold", duration_months=12,
                 free_washes=12, free_services=2, price=4499,
-                description="12 months membership with 12 free washes and 2 free services",
+                spare_parts_discount_percent=10,
+                description="12 months membership with 12 free washes, 2 free services, 10% spare parts discount",
                 is_active=True,
             ),
             MembershipPackage(
                 package_name="Platinum", duration_months=12,
                 free_washes=24, free_services=4, price=7999,
-                description="Premium 12 months with 24 free washes and 4 free services",
+                spare_parts_discount_percent=15,
+                description="Premium 12 months with 24 free washes, 4 free services, 15% spare parts discount",
                 is_active=True,
             ),
         ]
@@ -64,13 +98,6 @@ def seed_data():
 
     if User.query.count() == 0:
         admin = User(username="admin", full_name="Administrator", role="Admin")
-        admin.set_password("BuRK#2026&Scooty")
+        admin.set_password("admin123")
         db.session.add(admin)
         db.session.commit()
-
-# TEMP: reset admin password once — remove after login works
-#    admin = User.query.filter_by(username="admin").first()
-#    if admin:
-#        admin.set_password("BuRK#2026&Scooty")
-#        db.session.commit()
-

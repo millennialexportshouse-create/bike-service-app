@@ -48,6 +48,7 @@ class MembershipPackage(db.Model):
     free_washes = db.Column(db.Integer, default=0)
     free_services = db.Column(db.Integer, default=0)
     price = db.Column(db.Numeric(10, 2), nullable=False)
+    spare_parts_discount_percent = db.Column(db.Numeric(5, 2), default=0)  # % off spare parts / oil / hardware
     description = db.Column(db.String(500))
     is_active = db.Column(db.Boolean, default=True)
 
@@ -119,7 +120,10 @@ class SparePartSale(db.Model):
     customer_id = db.Column(db.Integer, db.ForeignKey("customers.customer_id"), nullable=False)
     membership_id = db.Column(db.Integer, db.ForeignKey("memberships.membership_id"), nullable=True)
     sale_date = db.Column(db.DateTime, default=datetime.utcnow)
-    total_amount = db.Column(db.Numeric(10, 2), default=0)
+    subtotal = db.Column(db.Numeric(10, 2), default=0)  # before discount
+    discount_percent = db.Column(db.Numeric(5, 2), default=0)
+    discount_amount = db.Column(db.Numeric(10, 2), default=0)
+    total_amount = db.Column(db.Numeric(10, 2), default=0)  # after discount
     payment_mode = db.Column(db.String(50))
     remarks = db.Column(db.String(300))
 
