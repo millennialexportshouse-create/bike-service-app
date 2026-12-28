@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Sale Invoice #{{ sale.sale_id }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 no-print">
+    <h2>Spare Parts Invoice</h2>
+    <div>
+        <button onclick="window.print()" class="btn btn-primary"><i class="bi bi-printer"></i> Print</button>
+        <a href="{{ url_for('sales.sale_detail', id=sale.sale_id) }}" class="btn btn-secondary">Back</a>
+    </div>
+</div>
+
+<div class="card" id="invoice">
+    <div class="card-body">
+        <div class="row mb-3">
+            <div class="col-6">
+                <h4 class="text-primary"><i class="bi bi-bicycle"></i> BikeService Pro</h4>
+                <p class="mb-0 text-muted">Spare Parts / Oil / Hardware Sale</p>
+            </div>
+            <div class="col-6 text-end">
+                <p class="mb-0"><strong>Invoice #</strong> SALE-{{ sale.sale_id }}</p>
+                <p class="mb-0"><strong>Date:</strong> {{ sale.sale_date.strftime('%d-%b-%Y %H:%M') }}</p>
+            </div>
+        </div>
+        <hr>
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <h6>Customer</h6>
+                <p class="mb-0"><strong>{{ sale.customer.full_name if sale.customer else '-' }}</strong></p>
+                <p class="mb-0">Mobile: {{ sale.customer.mobile if sale.customer else '-' }}</p>
+                {% if sale.customer and sale.customer.bike_number %}
+                <p class="mb-0">Bike: {{ sale.customer.bike_number }}
+                    {% if sale.customer.bike_model %} ({{ sale.customer.bike_model }}){% endif %}
+                </p>
+                {% endif %}
+            </div>
+            <div class="col-md-6">
+                {% if sale.membership_id %}
+                <h6>Membership</h6>
+                <p class="mb-0">ID: #{{ sale.membership_id }}
+                    {% if sale.membership and sale.membership.package %}
+                    — {{ sale.membership.package.package_name }}
+                    {% endif %}
+                </p>
+                {% if sale.discount_percent and sale.discount_percent|float > 0 %}
+                <p class="mb-0 text-success">Parts discount: {{ sale.discount_percent }}%</p>
+                {% endif %}
+                {% endif %}
+                <p class="mb-0 mt-2"><strong>Payment:</strong> {{ sale.payment_mode or '-' }}</p>
+            </div>
+        </div>
+
+        <table class="table table-bordered">
+            <thead class="table-light">
+                <tr>
+                    <th>#</th>
+                    <th>Item</th>
+                    <th class="text-end">Qty</th>
+                    <th class="text-end">Rate</th>
+                    <th class="text-end">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in sale.items %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td>{{ item.part.part_name if item.part else '-' }}
+                        {% if item.part and item.part.part_code %}
+                        <small class="text-muted">({{ item.part.part_code }})</small>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">{{ item.quantity }}</td>
+                    <td class="text-end">₹{{ "{:,.2f}".format(item.unit_price) }}</td>
+                    <td class="text-end">₹{{ "{:,.2f}".format(item.amount) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr>
+                    <th colspan="4" class="text-end">Subtotal</th>
+                    <th class="text-end">₹{{ "{:,.2f}".format(sale.subtotal or sale.total_amount) }}</th>
+                </tr>
+                {% if sale.discount_percent and sale.discount_percent|float > 0 %}
+                <tr>
+                    <th colspan="4" class="text-end">Membership Discount ({{ sale.discount_percent }}%)</th>
+                    <th class="text-end">− ₹{{ "{:,.2f}".format(sale.discount_amount or 0) }}</th>
+                </tr>
+                {% endif %}
+                <tr>
+                    <th colspan="4" class="text-end">Total Payable</th>
+                    <th class="text-end">₹{{ "{:,.2f}".format(sale.total_amount) }}</th>
+                </tr>
+            </tfoot>
+        </table>
+
+        {% if sale.remarks %}
+        <p><strong>Remarks:</strong> {{ sale.remarks }}</p>
+        {% endif %}
+        <p class="small text-muted mb-0">Thank you for your business.</p>
+    </div>
+</div>
+
+<style>
+@media print {
+    .no-print, .navbar, footer, .alert { display: none !important; }
+    .card { border: none !important; box-shadow: none !important; }
+}
+</style>
+{% endblock %}

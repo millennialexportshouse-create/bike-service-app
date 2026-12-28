@@ -22,6 +22,7 @@
                     <li><i class="bi bi-calendar-check"></i> {{ p.duration_months }} months</li>
                     <li><i class="bi bi-droplet"></i> {{ p.free_washes }} free washes</li>
                     <li><i class="bi bi-wrench"></i> {{ p.free_services }} free services</li>
+                    <li><i class="bi bi-percent"></i> {{ p.spare_parts_discount_percent or 0 }}% spare parts discount</li>
                 </ul>
                 <p class="small text-muted">{{ p.description or '' }}</p>
             </div>

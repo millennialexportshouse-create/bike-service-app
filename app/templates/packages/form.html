@@ -33,6 +33,12 @@
                        value="{{ package.price if package else '' }}">
             </div>
             <div class="mb-3">
+                <label class="form-label">Spare Parts / Oil / Hardware Discount (%)</label>
+                <input type="number" name="spare_parts_discount_percent" class="form-control" min="0" max="100" step="0.01"
+                       value="{{ package.spare_parts_discount_percent if package else 0 }}">
+                <div class="form-text">Applied automatically on spare part sales for members on this plan.</div>
+            </div>
+            <div class="mb-3">
                 <label class="form-label">Description</label>
                 <textarea name="description" class="form-control" rows="2">{{ package.description if package else '' }}</textarea>
             </div>
